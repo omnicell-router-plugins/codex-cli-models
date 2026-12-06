@@ -1,0 +1,67 @@
+{
+  "id": "codex-cli-models",
+  "name": "Codex CLI",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "logo": "logo.svg",
+  "type": "model-service",
+  "state": ["plugins/codex-cli-models-sessions.json", "plugins/codex-cli-homes"],
+  "wires": ["codex-cli"],
+  "description": {
+    "zh-CN": "用本机已登录的 Codex CLI（codex app-server）做单步推理。也可以在控制台用浏览器登录 ChatGPT，或粘贴 OpenAI API key。调用 OCR 的 harness（Claude Code、Cursor、OpenCode 等）持有 agent loop、工具、skills 和 MCP；Codex 只返回正文或 tool_call，工具名按调用方的声明原样交回。不在网关机器上执行 Codex 自带的 shell。",
+    "en-US": "One-step inference through this machine's Codex CLI (codex app-server). Sign in to ChatGPT from the console, or paste an OpenAI API key. The harness that calls OCR owns the agent loop, tools, skills, and MCP. Codex returns text or tool calls, and tool names go back as that harness declared them. Codex's own shell does not run on the gateway machine."
+  },
+  "changelog": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-06",
+      "notes": {
+        "zh-CN": "- 首版：一个 OCR 会话对应一个 Codex thread，绑定写在 `<ocrHome>/plugins/codex-cli-models-sessions.json`；harness 声明的工具以 dynamicTools 交给 app-server，`item/tool/call` 先挂起，等下一次请求带回结果再应答；线程配置 `tools.disable_defaults`，本机 shell / 改文件的审批一律拒绝。\n- 子进程改走 HTTPS Responses，不再用默认的 WebSocket；超时后会整轮重试约五次、每次十几秒。\n- 包内新增品牌图标 `logo.svg`：OpenAI 结形标右下角叠加 CLI 角标，manifest 声明 `logo`，控制台插件列表和供应商卡片显示该图标；图标采用与控制台底板适配的遮罩角标。\n- 客户端的 system 文本替换 Codex 的基础指令；普通工具名走 dynamicTools，`mcp__<server>__<tool>` 挂成同名 MCP，调用交回客户端执行；本机 Codex 的 skills、插件和 MCP 不进入这一轮。\n- 线程沙箱用 `danger-full-access`（本机 shell 仍由 `--disable shell_tool` 关掉），避免模型每轮复述「当前环境是只读模式」；`turn/start` 同步重申，已 resume 的会话也会生效。",
+        "en-US": "- First release: one OCR session maps to one Codex thread, stored at `<ocrHome>/plugins/codex-cli-models-sessions.json`; harness tools are declared as dynamicTools, and an `item/tool/call` stays parked until the next request brings the result; threads set `tools.disable_defaults`, and local shell or file-change approvals are declined.\n- The child speaks HTTPS Responses instead of the default WebSocket and retries a timed-out turn about five times.\n- The package ships `logo.svg`, an OpenAI knot with a CLI corner badge declared by the manifest so the console plugin list and provider card render it; the badge uses a mask that adapts to the console plate.\n- The client's system text replaces Codex's base instructions; plain tool names are dynamic tools, while `mcp__<server>__<tool>` is mounted as the same MCP so calls return to the client; this machine's Codex skills, plugins, and MCP stay out of the turn.\n- Thread sandbox is `danger-full-access` (local shell stays off via `--disable shell_tool`) so the model stops announcing a read-only environment; `turn/start` restates it so resumed threads pick it up."
+      }
+    }
+  ],
+  "configSchema": [
+    {
+      "key": "cliPath",
+      "type": "string",
+      "title": {
+        "zh-CN": "codex 可执行文件",
+        "en-US": "codex executable"
+      },
+      "desc": {
+        "zh-CN": "留空则用 CODEX_CLI_PATH，否则用 PATH 上的 codex。在控制台里改路径，下一个请求就按新路径起 app-server。",
+        "en-US": "Empty uses CODEX_CLI_PATH, then codex on PATH. Saving a different path here starts the next app-server on it."
+      }
+    },
+    {
+      "key": "cwd",
+      "type": "string",
+      "title": {
+        "zh-CN": "Codex 工作目录",
+        "en-US": "Codex working directory"
+      },
+      "desc": {
+        "zh-CN": "传给 thread 的 cwd。留空则用网关进程的当前目录。调用方的工具不在这个目录里执行。",
+        "en-US": "cwd passed to the thread. Empty uses the gateway process's current directory. The calling harness does not run its tools here."
+      }
+    }
+  ],
+  "presets": [
+    {
+      "presetId": "codex-cli",
+      "providerId": "codex-cli",
+      "displayName": {
+        "zh-CN": "Codex CLI",
+        "en-US": "Codex CLI"
+      },
+      "protocol": "codex-cli",
+      "baseUrl": "http://127.0.0.1",
+      "description": "local codex app-server — baseUrl is not dialed",
+      "keyHint": {
+        "zh-CN": "三种方式任选：本机 codex（`~/.codex`）已登录时直接选「无需凭证」；也可以用浏览器登录 ChatGPT，或粘贴 OpenAI API key。多条授权各自一个 app-server 进程。",
+        "en-US": "Pick any of the three: with this machine's codex (`~/.codex`) already logged in, choose \"no credential\"; or sign in to ChatGPT from the browser; or paste an OpenAI API key. Each authorization runs its own app-server process."
+      }
+    }
+  ]
+}
